@@ -424,16 +424,49 @@ export async function updateAdminProduct(id, payload) {
   return normalizeProduct(data);
 }
 
+export async function deleteAdminProduct(id) {
+  // 1. First attempt permanent hard-deletion
+  const { error: deleteError } = await supabase
+    .from(PRODUCTS_TABLE)
+    .delete()
+    .eq('id', id);
+
+  if (!deleteError) {
+    return { success: true, deleted: true, deactivated: false, message: 'Product deleted permanently.' };
+  }
+
+  // 2. If blocked by foreign key constraint (e.g. 23503 or references in orders/sales/inventory),
+  // fall back gracefully to soft-deletion (deactivation) to preserve historical accounting.
+  const isForeignKeyViolation = 
+    deleteError.code === '23503' || 
+    deleteError.message?.toLowerCase().includes('foreign key') ||
+    deleteError.message?.toLowerCase().includes('violates');
+
+  if (isForeignKeyViolation) {
+    const deactivated = await deactivateAdminProduct(id);
+    return {
+      success: true,
+      deleted: false,
+      deactivated: true,
+      product: deactivated,
+      message: 'Product has order, sales, or inventory history. It has been deactivated and archived to preserve financial records.'
+    };
+  }
+
+  // Any other unexpected database error
+  throw deleteError;
+}
+
 export async function deactivateAdminProduct(id) {
   const { data, error } = await supabase
     .from(PRODUCTS_TABLE)
     .update({ is_active: false })
     .eq('id', id)
-    .select(selectProductsQuery())
+    .select('id, name_en, name_ar, is_active')
     .single();
 
   if (error) throw error;
-  return normalizeProduct(data);
+  return data;
 }
 
 export async function bulkDeactivateProducts(ids) {

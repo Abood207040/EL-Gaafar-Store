@@ -7,9 +7,11 @@ import {
   getGovernorates,
   createGovernorate,
   updateGovernorate,
+  deleteGovernorate,
   getAreasByGovernorate,
   createArea,
   updateArea,
+  deleteArea,
   getRatesForGovernorate,
   batchSaveRates,
   getDeliveryAuditSummary,
@@ -299,6 +301,67 @@ export default function AdminDeliveryPage() {
       setDeliveryClasses(updatedClasses);
     } catch (err) {
       setStatusMessage({ type: 'danger', text: err.message });
+    }
+  };
+
+  const handleDeleteGov = async (gov) => {
+    const confirmed = window.confirm(
+      isArabic 
+        ? `هل أنت متأكد من حذف محافظة "${gov.nameAr}" وجميع المناطق التابعة لها؟`
+        : `Are you sure you want to delete governorate "${gov.nameEn}" and its areas?`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await deleteGovernorate(gov.id);
+      if (res.deactivated) {
+        setStatusMessage({
+          type: 'warning',
+          text: isArabic 
+            ? 'المحافظة مرتبطة بطلبات سابقة. تم تعطيلها بدلاً من الحذف لحماية سجلات الطلبات.' 
+            : 'Governorate is referenced by past orders. It was disabled instead to protect history.'
+        });
+      } else {
+        setStatusMessage({
+          type: 'success',
+          text: isArabic ? 'تم حذف المحافظة بنجاح.' : 'Governorate deleted successfully.'
+        });
+      }
+      loadInitialData();
+    } catch (err) {
+      setStatusMessage({ type: 'danger', text: err.message || 'Failed to delete governorate' });
+    }
+  };
+
+  const handleDeleteArea = async (area) => {
+    const confirmed = window.confirm(
+      isArabic
+        ? `هل أنت متأكد من حذف منطقة "${area.nameAr}"؟`
+        : `Are you sure you want to delete area "${area.nameEn}"?`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await deleteArea(area.id);
+      if (res.deactivated) {
+        setStatusMessage({
+          type: 'warning',
+          text: isArabic 
+            ? 'المنطقة مرتبطة بطلبات سابقة. تم تعطيلها بدلاً من الحذف لحماية سجلات الطلبات.' 
+            : 'Area is referenced by past orders. It was disabled instead to protect history.'
+        });
+      } else {
+        setStatusMessage({
+          type: 'success',
+          text: isArabic ? 'تم حذف المنطقة بنجاح.' : 'Area deleted successfully.'
+        });
+      }
+      // Refresh areas
+      const updatedAreas = await getAreasByGovernorate(selectedGovId, true);
+      setAreas(updatedAreas);
+      loadInitialData();
+    } catch (err) {
+      setStatusMessage({ type: 'danger', text: err.message || 'Failed to delete area' });
     }
   };
 
@@ -722,6 +785,14 @@ export default function AdminDeliveryPage() {
                             <button className="btn btn-ghost btn-sm" onClick={() => handleOpenGovModal(gov)}>
                               ✏️ {isArabic ? 'تعديل' : 'Edit'}
                             </button>
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => handleDeleteGov(gov)}
+                              style={{ color: 'var(--danger)' }}
+                              title={isArabic ? 'حذف المحافظة' : 'Delete Governorate'}
+                            >
+                              🗑️ {isArabic ? 'حذف' : 'Delete'}
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -806,6 +877,14 @@ export default function AdminDeliveryPage() {
                           <div style={{ display: 'flex', gap: '0.5rem' }}>
                             <button className="btn btn-ghost btn-sm" onClick={() => handleOpenAreaModal(area)}>
                               ✏️ {isArabic ? 'تعديل' : 'Edit'}
+                            </button>
+                            <button
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => handleDeleteArea(area)}
+                              style={{ color: 'var(--danger)' }}
+                              title={isArabic ? 'حذف المنطقة' : 'Delete Area'}
+                            >
+                              🗑️ {isArabic ? 'حذف' : 'Delete'}
                             </button>
                           </div>
                         </td>

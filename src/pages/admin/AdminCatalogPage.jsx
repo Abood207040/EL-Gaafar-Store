@@ -87,7 +87,7 @@ function DeleteModal({ item, type, productCount, onConfirm, onClose }) {
     setDeleting(true);
     setErr('');
     try {
-      await onConfirm(item.nameEn);
+      await onConfirm(item);
       onClose();
     } catch (error) {
       setErr(error.message || t('ERR_UNKNOWN'));
@@ -414,11 +414,12 @@ export default function AdminCatalogPage() {
   const handleDeleteBrand = (item) =>
     setDeleteModal({ item, type: 'brand', count: countByBrand(item.nameEn) });
 
-  const handleConfirmDelete = async (nameEn) => {
+  const handleConfirmDelete = async (targetItem) => {
+    const idOrName = targetItem?.id || targetItem?.nameEn || targetItem;
     if (deleteModal.type === 'category') {
-      await removeCategory(nameEn);
+      await removeCategory(idOrName);
     } else {
-      await removeBrand(nameEn);
+      await removeBrand(idOrName);
     }
   };
 

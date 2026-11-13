@@ -166,3 +166,44 @@ export async function createCustomer(payload) {
   if (error) throw error;
   return data;
 }
+
+export async function deleteCustomer(id) {
+  if (!id) throw new Error('Customer ID is required');
+
+  // 1. Check if customer has any orders
+  const { data: orders, error: ordersErr } = await supabase
+    .from(ORDERS_TABLE)
+    .select('id')
+    .eq('customer_id', id)
+    .limit(1);
+
+  if (ordersErr) throw withAdminRlsError(ordersErr);
+
+  // 2. Check if customer has any offline sales
+  const { data: sales, error: salesErr } = await supabase
+    .from('offline_sales')
+    .select('id, remaining_balance')
+    .eq('customer_id', id)
+    .limit(1);
+
+  if (salesErr) throw withAdminRlsError(salesErr);
+
+  const hasOrders = orders && orders.length > 0;
+  const hasSales = sales && sales.length > 0;
+
+  // If customer has financial or sales history, NEVER delete them permanently (preserves accounting integrity)
+  if (hasOrders || hasSales) {
+    throw new Error(
+      'Cannot delete customer with historical orders, sales, or debt records. Financial history must be preserved.'
+    );
+  }
+
+  // 3. Customer has zero transactions/orders: safe to delete permanently
+  const { error: deleteErr } = await supabase
+    .from(CUSTOMERS_TABLE)
+    .delete()
+    .eq('id', id);
+
+  if (deleteErr) throw withAdminRlsError(deleteErr);
+  return { success: true, deleted: true };
+}

@@ -9,6 +9,8 @@ export default function HeldSalesModal() {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
+  const [resumingId, setResumingId] = useState(null);
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -49,6 +51,8 @@ export default function HeldSalesModal() {
       if (!window.confirm(confirmMsg)) return;
     }
     
+    setResumingId(sale.id);
+    setError('');
     try {
       // Restore state
       setCart(sale.cart_json);
@@ -63,16 +67,22 @@ export default function HeldSalesModal() {
       close();
     } catch (err) {
       setError(err.message || t('ERR_UNKNOWN'));
+    } finally {
+      setResumingId(null);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm(t('deleteHeldSaleConfirm'))) return;
+    setDeletingId(id);
+    setError('');
     try {
       await deleteHeldSale(id);
-      setSales(sales.filter(s => s.id !== id));
+      setSales((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
       setError(err.message || t('ERR_UNKNOWN'));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -102,8 +112,12 @@ export default function HeldSalesModal() {
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button className="btn btn-primary btn-sm" onClick={() => handleResume(sale)}>{t('resumeSale')}</button>
-                  <button className="btn btn-outline btn-sm" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }} onClick={() => handleDelete(sale.id)}>{t('delete')}</button>
+                  <button className="btn btn-primary btn-sm" disabled={resumingId === sale.id || deletingId === sale.id} onClick={() => handleResume(sale)}>
+                    {resumingId === sale.id ? (t('processing') || '...') : t('resumeSale')}
+                  </button>
+                  <button className="btn btn-outline btn-sm" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }} disabled={deletingId === sale.id || resumingId === sale.id} onClick={() => handleDelete(sale.id)}>
+                    {deletingId === sale.id ? (t('processing') || '...') : t('delete')}
+                  </button>
                 </div>
               </div>
             ))}

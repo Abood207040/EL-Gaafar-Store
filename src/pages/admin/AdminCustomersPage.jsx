@@ -1,7 +1,7 @@
 // src/pages/admin/AdminCustomersPage.jsx
 import { useEffect, useMemo, useState } from 'react';
 import { useLocalization } from '../../i18n/Localization.jsx';
-import { getAdminCustomers, computeCustomerStats } from '../../services/adminCustomersService.js';
+import { getAdminCustomers, computeCustomerStats, deleteCustomer } from '../../services/adminCustomersService.js';
 import CustomerDetailsModal from '../../components/admin/CustomerDetailsModal.jsx';
 
 export default function AdminCustomersPage() {
@@ -13,6 +13,7 @@ export default function AdminCustomersPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
+  const [deletingCustomerId, setDeletingCustomerId] = useState(null);
   const ITEMS_PER_PAGE = 8;
 
   useEffect(() => {
@@ -59,6 +60,29 @@ export default function AdminCustomersPage() {
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const handleDeleteCustomer = async (e, customer) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(
+      isArabic
+        ? `هل تريد حذف العميل "${customer.name}"؟`
+        : `Are you sure you want to delete customer "${customer.name}"?`
+    );
+    if (!confirmed) return;
+
+    setDeletingCustomerId(customer.id);
+    try {
+      await deleteCustomer(customer.id);
+      setCustomers((prev) => prev.filter((c) => c.id !== customer.id));
+      window.alert(
+        isArabic ? 'تم حذف العميل بنجاح.' : 'Customer deleted successfully.'
+      );
+    } catch (err) {
+      window.alert(err.message || (isArabic ? 'فشل حذف العميل.' : 'Failed to delete customer.'));
+    } finally {
+      setDeletingCustomerId(null);
+    }
+  };
 
   return (
     <div className="admin-page animate-fadeIn">
@@ -183,16 +207,27 @@ export default function AdminCustomersPage() {
                       </span>
                     </td>
                     <td>
-                      <button 
-                        type="button" 
-                        className="btn btn-outline btn-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedCustomerId(customer.id);
-                        }}
-                      >
-                        {isArabic ? 'عرض التفاصيل' : 'Details'}
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                        <button 
+                          type="button" 
+                          className="btn btn-outline btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCustomerId(customer.id);
+                          }}
+                        >
+                          {isArabic ? 'عرض التفاصيل' : 'Details'}
+                        </button>
+                        <button 
+                          type="button" 
+                          className="btn btn-danger btn-sm"
+                          onClick={(e) => handleDeleteCustomer(e, customer)}
+                          disabled={deletingCustomerId === customer.id}
+                          title={isArabic ? 'حذف العميل' : 'Delete Customer'}
+                        >
+                          {deletingCustomerId === customer.id ? (t('processing') || '...') : t('delete')}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

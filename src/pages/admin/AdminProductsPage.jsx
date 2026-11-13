@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StockBadge } from '../../components/ui/StatusBadge.jsx';
 import useCatalogOptions from '../../hooks/useCatalogOptions.js';
 import { useLocalization } from '../../i18n/Localization.jsx';
-import { deactivateAdminProduct, listAdminProducts, bulkDeactivateProducts } from '../../services/productsService.js';
+import { deleteAdminProduct, listAdminProducts, bulkDeactivateProducts } from '../../services/productsService.js';
 import PrintBarcodesModal from './PrintBarcodesModal.jsx';
 
 export default function AdminProductsPage({ navigate }) {
@@ -18,6 +18,7 @@ export default function AdminProductsPage({ navigate }) {
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const ITEMS_PER_PAGE = 8;
 
   useEffect(() => {
@@ -45,11 +46,26 @@ export default function AdminProductsPage({ navigate }) {
     const confirmed = window.confirm(t('confirmDeleteProduct', productName(product)));
     if (!confirmed) return;
 
+    setDeletingId(product.id);
     try {
-      await deactivateAdminProduct(product.id);
-      setItems((prev) => prev.map((item) => (item.id === product.id ? { ...item, active: false } : item)));
+      const result = await deleteAdminProduct(product.id);
+      // Remove product immediately from state so it disappears from the table
+      setItems((prev) => prev.filter((item) => item.id !== product.id));
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(product.id);
+        return next;
+      });
+      if (result.deactivated) {
+        window.alert(isArabic 
+          ? 'المنتج مرتبط بسجلات مبيعات أو طلبات سابقة. تم إلغاء تنشيطه وأرشفته بأمان حفاظاً على السجلات المالية.' 
+          : result.message
+        );
+      }
     } catch (deleteError) {
       window.alert(deleteError.message || t('deleteProductFailed'));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -93,7 +109,7 @@ export default function AdminProductsPage({ navigate }) {
     setIsBulkDeleting(true);
     try {
       await bulkDeactivateProducts(Array.from(selectedIds));
-      setItems((prev) => prev.map((item) => (selectedIds.has(item.id) ? { ...item, active: false } : item)));
+      setItems((prev) => prev.filter((item) => !selectedIds.has(item.id)));
       setSelectedIds(new Set());
       window.alert(t('productsDeactivated'));
     } catch (err) {
@@ -267,8 +283,9 @@ export default function AdminProductsPage({ navigate }) {
                           className="btn btn-danger btn-sm"
                           aria-label={`${t('delete')} ${productName(product)}`}
                           onClick={() => handleDelete(product)}
+                          disabled={deletingId === product.id}
                         >
-                          {t('delete')}
+                          {deletingId === product.id ? (t('processing') || '...') : t('delete')}
                         </button>
                       </div>
                     </td>

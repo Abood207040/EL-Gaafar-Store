@@ -140,6 +140,41 @@ export async function toggleGovernorateStatus(id, isActive) {
   return updateGovernorate(id, { isActive });
 }
 
+export async function deleteGovernorate(id) {
+  if (!id) throw new Error('Governorate ID is required');
+
+  // Check if any delivery areas belong to this governorate
+  const { data: areas, error: areaErr } = await supabase
+    .from(DELIVERY_AREAS_TABLE)
+    .select('id')
+    .eq('governorate_id', id);
+
+  if (areaErr) throw withAdminRlsError(areaErr);
+
+  if (areas && areas.length > 0) {
+    const areaIds = areas.map((a) => a.id);
+    await supabase.from(DELIVERY_RATES_TABLE).delete().in('area_id', areaIds);
+    await supabase.from(DELIVERY_AREAS_TABLE).delete().eq('governorate_id', id);
+  }
+
+  // Delete default rates for this governorate
+  await supabase.from(DELIVERY_RATES_TABLE).delete().eq('governorate_id', id);
+
+  // Attempt delete governorate
+  const { error: delErr } = await supabase
+    .from(GOVERNORATES_TABLE)
+    .delete()
+    .eq('id', id);
+
+  if (delErr) {
+    // If foreign key constraint blocks it (e.g. historical orders), soft-deactivate
+    await updateGovernorate(id, { isActive: false });
+    return { success: true, deleted: false, deactivated: true };
+  }
+
+  return { success: true, deleted: true, deactivated: false };
+}
+
 // ==========================================
 // 3. DELIVERY AREAS
 // ==========================================
@@ -209,6 +244,27 @@ export async function updateArea(id, { nameEn, nameAr, displayOrder, isActive })
 
 export async function toggleAreaStatus(id, isActive) {
   return updateArea(id, { isActive });
+}
+
+export async function deleteArea(id) {
+  if (!id) throw new Error('Area ID is required');
+
+  // Delete rates associated with this area
+  await supabase.from(DELIVERY_RATES_TABLE).delete().eq('area_id', id);
+
+  // Attempt delete area
+  const { error: delErr } = await supabase
+    .from(DELIVERY_AREAS_TABLE)
+    .delete()
+    .eq('id', id);
+
+  if (delErr) {
+    // If foreign key constraint blocks it, soft-deactivate
+    await updateArea(id, { isActive: false });
+    return { success: true, deleted: false, deactivated: true };
+  }
+
+  return { success: true, deleted: true, deactivated: false };
 }
 
 // ==========================================

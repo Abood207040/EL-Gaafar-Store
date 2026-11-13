@@ -187,23 +187,35 @@ export default function useCatalogOptions() {
   );
 
   const removeCategory = useCallback(
-    async (value) => {
-      const next = normalize(value);
-      if (!next) return;
+    async (idOrName) => {
+      if (!idOrName) return;
       if (!categoriesTableAvailable) {
         throw new Error('Categories table is missing or inaccessible in Supabase.');
       }
 
+      const normalizedStr = typeof idOrName === 'string' ? normalize(idOrName).toLowerCase() : '';
       const row = categoryRows.find(
-        (item) => normalize(item.name_en).toLowerCase() === next.toLowerCase()
+        (item) => item.id === idOrName ||
+          (normalizedStr && normalize(item.name_en || '').toLowerCase() === normalizedStr) ||
+          (normalizedStr && normalize(item.name_ar || '').toLowerCase() === normalizedStr)
       );
-      if (!row) return;
 
-      const { error } = await supabase
+      const targetId = row ? row.id : idOrName;
+
+      // 1. Try hard delete first (if no products are linked)
+      const { error: deleteErr } = await supabase
         .from('categories')
-        .update({ is_active: false })
-        .eq('id', row.id);
-      if (error) throw error;
+        .delete()
+        .eq('id', targetId);
+
+      if (deleteErr) {
+        // 2. If foreign key or other constraint prevents delete, soft-delete by deactivating
+        const { error: updateErr } = await supabase
+          .from('categories')
+          .update({ is_active: false })
+          .eq('id', targetId);
+        if (updateErr) throw updateErr;
+      }
 
       await refreshCategories();
     },
@@ -249,23 +261,35 @@ export default function useCatalogOptions() {
   );
 
   const removeBrand = useCallback(
-    async (value) => {
-      const next = normalize(value);
-      if (!next) return;
+    async (idOrName) => {
+      if (!idOrName) return;
       if (!brandsTableAvailable) {
         throw new Error('Brands table is missing or inaccessible in Supabase.');
       }
 
+      const normalizedStr = typeof idOrName === 'string' ? normalize(idOrName).toLowerCase() : '';
       const row = brandRows.find(
-        (item) => normalize(item.name_en).toLowerCase() === next.toLowerCase()
+        (item) => item.id === idOrName ||
+          (normalizedStr && normalize(item.name_en || '').toLowerCase() === normalizedStr) ||
+          (normalizedStr && normalize(item.name_ar || '').toLowerCase() === normalizedStr)
       );
-      if (!row) return;
 
-      const { error } = await supabase
+      const targetId = row ? row.id : idOrName;
+
+      // 1. Try hard delete first
+      const { error: deleteErr } = await supabase
         .from('brands')
-        .update({ is_active: false })
-        .eq('id', row.id);
-      if (error) throw error;
+        .delete()
+        .eq('id', targetId);
+
+      if (deleteErr) {
+        // 2. If foreign key constraint prevents delete, soft-delete by deactivating
+        const { error: updateErr } = await supabase
+          .from('brands')
+          .update({ is_active: false })
+          .eq('id', targetId);
+        if (updateErr) throw updateErr;
+      }
 
       await refreshBrands();
     },
