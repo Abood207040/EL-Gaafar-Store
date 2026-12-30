@@ -4,6 +4,7 @@ import { StockBadge } from '../../components/ui/StatusBadge.jsx';
 import useCatalogOptions from '../../hooks/useCatalogOptions.js';
 import { useLocalization } from '../../i18n/Localization.jsx';
 import { deleteAdminProduct, listAdminProducts, bulkDeactivateProducts } from '../../services/productsService.js';
+import { getPaginationItems } from '../../utils/pagination.js';
 import PrintBarcodesModal from './PrintBarcodesModal.jsx';
 
 export default function AdminProductsPage({ navigate }) {
@@ -83,7 +84,12 @@ export default function AdminProductsPage({ navigate }) {
   }, [categoryTab, items, search]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const currentPage = totalPages > 0 ? Math.min(Math.max(1, page), totalPages) : 1;
+  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const paginationItems = useMemo(
+    () => getPaginationItems(currentPage, totalPages, 3),
+    [currentPage, totalPages]
+  );
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
@@ -300,31 +306,44 @@ export default function AdminProductsPage({ navigate }) {
       {totalPages > 1 && (
         <nav className="pagination" aria-label={t('productsPagination')}>
           <button
-            className="page-btn"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
+            type="button"
+            className="page-btn page-btn-nav"
+            onClick={() => setPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
             aria-label={t('previousPage')}
           >
-            {'<'}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={isArabic ? { transform: 'rotate(180deg)' } : undefined}>
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
           </button>
-          {Array.from({ length: totalPages }, (_, index) => index + 1).map((p) => (
-            <button
-              key={p}
-              className={`page-btn ${page === p ? 'active' : ''}`}
-              onClick={() => setPage(p)}
-              aria-label={t('pageNumber', p)}
-              aria-current={page === p ? 'page' : undefined}
-            >
-              {p}
-            </button>
-          ))}
+          {paginationItems.map((item) =>
+            typeof item === 'number' ? (
+              <button
+                key={item}
+                type="button"
+                className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                onClick={() => setPage(item)}
+                aria-label={t('pageNumber', item)}
+                aria-current={currentPage === item ? 'page' : undefined}
+              >
+                {item}
+              </button>
+            ) : (
+              <span key={item} className="page-ellipsis" aria-hidden="true">
+                …
+              </span>
+            )
+          )}
           <button
-            className="page-btn"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
+            type="button"
+            className="page-btn page-btn-nav"
+            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages}
             aria-label={t('nextPage')}
           >
-            {'>'}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={isArabic ? { transform: 'rotate(180deg)' } : undefined}>
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
           </button>
         </nav>
       )}

@@ -66,36 +66,37 @@ export default function PosCustomerSelector() {
   };
 
   return (
-    <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-color)', position: 'relative' }} ref={dropdownRef}>
+    <div style={{ padding: '0.5rem 1rem', background: '#f8fafc', position: 'relative' }} ref={dropdownRef}>
       {customer ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface-color)', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
-            <span style={{ fontSize: '1rem' }}>👤</span>
-            <div>
-              <strong style={{ fontSize: '0.875rem', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ffffff', padding: '0.35rem 0.65rem', borderRadius: '8px', border: '1px solid var(--border, #e2e8f0)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden', minWidth: 0 }}>
+            <span style={{ fontSize: '0.95rem', flexShrink: 0 }}>👤</span>
+            <div style={{ minWidth: 0 }}>
+              <strong style={{ fontSize: '0.84rem', color: 'var(--text-primary, #0f172a)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                 {customer.full_name || customer.name}
               </strong>
-              <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--muted, #64748b)' }}>
                 {customer.phone || (isArabic ? 'بدون هاتف' : 'No phone')}
               </span>
             </div>
           </div>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={handleClearCustomer}
-            style={{ border: 'none', background: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '1rem', padding: '0 0.25rem' }}
+            style={{ border: 'none', background: 'none', color: 'var(--muted, #64748b)', cursor: 'pointer', fontSize: '0.95rem', padding: '0.15rem 0.35rem', borderRadius: '4px' }}
             title={isArabic ? 'إلغاء اختيار العميل (زبون عابر)' : 'Reset to Walk-in customer'}
+            aria-label={isArabic ? 'إلغاء اختيار العميل' : 'Reset to Walk-in customer'}
           >
             ✕
           </button>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1 }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <input
               type="text"
               className="input"
-              style={{ width: '100%', padding: '0.45rem 0.75rem', fontSize: '0.85rem' }}
+              style={{ width: '100%', padding: '0.4rem 0.7rem', fontSize: '0.83rem', background: '#ffffff' }}
               placeholder={isArabic ? '🔍 بحث عن عميل (الاسم أو الهاتف)...' : '🔍 Search customer by name or phone...'}
               value={search}
               onChange={(e) => {
@@ -113,15 +114,15 @@ export default function PosCustomerSelector() {
                 right: 0,
                 zIndex: 1050,
                 background: '#ffffff',
-                border: '1px solid var(--border-color)',
-                borderRadius: '6px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                border: '1px solid var(--border, #e2e8f0)',
+                borderRadius: '8px',
+                boxShadow: '0 8px 20px rgba(15, 23, 42, 0.14)',
                 maxHeight: '220px',
                 overflowY: 'auto',
                 marginTop: '4px'
               }}>
-                <div 
-                  style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border-light)', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--muted)', fontStyle: 'italic' }}
+                <div
+                  style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', fontSize: '0.83rem', color: 'var(--muted, #64748b)', fontStyle: 'italic' }}
                   onClick={() => {
                     setCustomer(null);
                     setIsOpen(false);
@@ -131,31 +132,31 @@ export default function PosCustomerSelector() {
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+                  <div style={{ padding: '0.75rem', textAlign: 'center', fontSize: '0.8rem', color: 'var(--muted, #64748b)' }}>
                     {t('noMatchingCustomers')}
                   </div>
                 ) : (
                   filtered.map(c => (
-                    <div 
-                      key={c.id} 
-                      style={{ 
-                        padding: '0.5rem 0.75rem', 
-                        borderBottom: '1px solid var(--border-light)', 
+                    <div
+                      key={c.id}
+                      style={{
+                        padding: '0.5rem 0.75rem',
+                        borderBottom: '1px solid #f1f5f9',
                         cursor: 'pointer',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center'
                       }}
                       onClick={() => handleSelectCustomer(c)}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-color)'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
                       <div>
-                        <strong style={{ fontSize: '0.85rem', display: 'block' }}>{c.name}</strong>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{c.phone}</span>
+                        <strong style={{ fontSize: '0.84rem', color: 'var(--text-primary, #0f172a)', display: 'block' }}>{c.name}</strong>
+                        <span style={{ fontSize: '0.73rem', color: 'var(--muted, #64748b)' }}>{c.phone}</span>
                       </div>
                       {c.totalDebt > 0 && (
-                        <span style={{ fontSize: '0.75rem', color: 'var(--danger)', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.73rem', color: 'var(--danger)', fontWeight: 600 }}>
                           {isArabic ? `دين: ${formatCurrency(c.totalDebt)}` : `Debt: ${formatCurrency(c.totalDebt)}`}
                         </span>
                       )}
@@ -166,10 +167,10 @@ export default function PosCustomerSelector() {
             )}
           </div>
 
-          <button 
+          <button
             type="button"
-            className="btn btn-outline btn-sm" 
-            style={{ whiteSpace: 'nowrap', padding: '0.45rem 0.65rem' }} 
+            className="btn btn-outline btn-sm"
+            style={{ whiteSpace: 'nowrap', padding: '0.4rem 0.65rem', fontSize: '0.8rem', flexShrink: 0 }}
             onClick={() => setShowAddModal(true)}
           >
             {isArabic ? '+ عميل جديد' : '+ New Customer'}

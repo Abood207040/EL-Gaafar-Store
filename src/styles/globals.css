@@ -634,13 +634,16 @@ html[dir="rtl"] .breadcrumb-item:not(:last-child)::after { content: '\\'; }
 /* --- Pagination --- */
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
   justify-content: center;
   padding: 1.5rem 0;
 }
 .page-btn {
-  width: 36px; height: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.5rem;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-sm);
   border: 1.5px solid var(--border);
@@ -650,10 +653,38 @@ html[dir="rtl"] .breadcrumb-item:not(:last-child)::after { content: '\\'; }
   color: var(--text-secondary);
   transition: all var(--transition);
   cursor: pointer;
+  flex-shrink: 0;
 }
-.page-btn:hover { border-color: var(--accent); color: var(--accent); }
-.page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-ellipsis {
+  min-width: 24px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  user-select: none;
+}
+@media (max-width: 480px) {
+  .pagination {
+    gap: 0.25rem;
+    padding: 1rem 0;
+  }
+  .page-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .page-ellipsis {
+    min-width: 18px;
+    height: 32px;
+  }
+}
 
 /* --- Status pill colors --- */
 .status-pending { background: var(--warning-light); color: #C2410C; }

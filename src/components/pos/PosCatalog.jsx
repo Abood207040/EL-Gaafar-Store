@@ -27,8 +27,8 @@ export default function PosCatalog() {
   };
 
   return (
-    <div className="card" style={{ flex: 2, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div className="card-header" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
+    <div className="card pos-catalog-panel" style={{ flex: 2, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+      <div className="card-header" style={{ flexShrink: 0, borderBottom: '1px solid var(--border-color, var(--border))', paddingBottom: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
         <input
           type="search"
           className="input"
@@ -42,7 +42,7 @@ export default function PosCatalog() {
         {/* Categories/Brands filters can be added here in the future */}
       </div>
       
-      <div className="card-body" style={{ flex: 1, overflowY: 'auto', padding: '1rem', background: 'var(--bg-color)' }}>
+      <div className="card-body pos-catalog-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '1rem', background: 'var(--bg-color, var(--bg))' }}>
         {loading ? (
           <p>{t('loading')}...</p>
         ) : filteredProducts.length === 0 ? (

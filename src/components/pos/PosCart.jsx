@@ -22,50 +22,57 @@ export default function PosCart() {
     }
   };
 
+  const cartItemCount = cart.reduce((acc, item) => acc + (item.qty || 1), 0);
+
   return (
-    <div className="card pos-cart-panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)', borderRadius: '12px', border: 'none' }}>
-      <div className="card-header" style={{ borderBottom: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', borderTopLeftRadius: '12px', borderTopRightRadius: '12px' }}>
-        <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--primary)' }}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-          {t('currentSale') || 'Current Sale'}
+    <div className="card pos-cart-panel">
+      <div className="card-header pos-cart-header">
+        <h2 className="pos-cart-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--primary)', flexShrink: 0 }}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span>{t('currentSale') || 'Current Sale'}</span>
+          {cartItemCount > 0 && (
+            <span className="pos-cart-count-badge" aria-label={`${cartItemCount}`}>
+              {cartItemCount}
+            </span>
+          )}
         </h2>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button 
-            className="btn btn-outline btn-sm" 
-            onClick={handleHoldCart} 
+        <div className="pos-cart-header-actions">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm pos-header-btn"
+            onClick={handleHoldCart}
             disabled={cart.length === 0 || processing || holding}
-            style={{ fontWeight: 600, padding: '0.4rem 0.75rem', borderRadius: '6px' }}
           >
             {holding ? t('holding') : t('holdCart')}
           </button>
-          <button 
-            className="btn btn-outline btn-sm" 
-            onClick={clearCart} 
+          <button
+            type="button"
+            className="btn btn-outline btn-sm pos-header-btn pos-header-btn-clear"
+            onClick={clearCart}
             disabled={cart.length === 0 || processing || holding}
-            style={{ fontWeight: 600, padding: '0.4rem 0.75rem', borderRadius: '6px', color: cart.length > 0 ? '#ef4444' : 'inherit', borderColor: cart.length > 0 ? '#fecaca' : 'inherit' }}
           >
             {t('clearSale')}
           </button>
         </div>
       </div>
-      
-      <div style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+
+      <div className="pos-cart-customer">
         <PosCustomerSelector />
       </div>
-      
-      <div className="card-body" style={{ flex: 1, overflowY: 'auto', padding: '1rem 0', background: '#f8fafc' }}>
+
+      <div className="card-body pos-cart-scroll">
         {cart.length === 0 ? (
-          <div style={{ textAlign: 'center', color: '#94a3b8', marginTop: '3rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-            <div style={{ background: '#f1f5f9', padding: '1.5rem', borderRadius: '50%' }}>
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <div className="pos-cart-empty">
+            <div className="pos-cart-empty-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
             </div>
             <div>
-              <p style={{ fontWeight: 600, fontSize: '1.1rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>{t('cartEmptyTitle')}</p>
-              <p style={{ fontSize: '0.9rem' }}>{t('cartEmptyDesc')}</p>
+              <p className="pos-cart-empty-title">{t('cartEmptyTitle')}</p>
+              <p className="pos-cart-empty-desc">{t('cartEmptyDesc')}</p>
             </div>
           </div>
         ) : (
-          <div className="pos-cart-list" style={{ padding: '0 1.25rem' }}>
+          <div className="pos-cart-list">
             {cart.map((item) => (
               <PosCartItem key={item.product.id} item={item} />
             ))}

@@ -25,95 +25,112 @@ export default function PosCartItem({ item }) {
     displayLineTotal = Math.max(0, lineSubtotal - discountAmount);
   }
 
+  const atMaxStock = item.qty >= item.product.stock;
+
   return (
-    <div style={{ 
-      display: 'flex', 
-      flexDirection: 'column', 
-      marginBottom: '1rem', 
-      background: 'var(--bg-color)',
-      border: '1px solid var(--border-color)', 
-      borderRadius: '8px',
-      padding: '1rem',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', gap: '1rem' }}>
-        <div style={{ flex: 1 }}>
-          <p style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-color)', marginBottom: '0.25rem' }}>
+    <div className="pos-cart-item">
+      <div className="pos-cart-item-top">
+        <div className="pos-cart-item-info">
+          <p className="pos-cart-item-name" title={productName(item.product)}>
             {productName(item.product)}
           </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--muted)', background: 'var(--surface-color)', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
-              SKU: {item.product.sku}
+          <div className="pos-cart-item-meta">
+            {item.product.sku && (
+              <span className="pos-cart-item-sku">{item.product.sku}</span>
+            )}
+            <span className="pos-cart-item-unit">
+              {formatCurrency(item.product.price)} / {t('unit') || (isArabic ? 'قطعة' : 'unit')}
             </span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
-              {formatCurrency(item.product.price)} / {t('unit') || (isArabic ? 'قطعة' : 'unit')} 
+            <span className={`pos-cart-item-stock ${atMaxStock ? 'is-max' : ''}`}>
+              {isArabic ? `متوفر: ${item.product.stock}` : `Stock: ${item.product.stock}`}
             </span>
           </div>
         </div>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+
+        <div className="pos-cart-item-price-col">
+          <div className="pos-cart-item-prices">
             {discountAmount > 0 && (
-              <span style={{ display: 'inline-block', fontSize: '0.75rem', textDecoration: 'line-through', color: 'var(--muted)' }}>
+              <span className="pos-cart-item-strike">
                 {formatCurrency(lineSubtotal)}
               </span>
             )}
-            <span style={{ fontWeight: 'bold', fontSize: '1.1rem', color: discountAmount > 0 ? 'var(--success)' : 'var(--text-color)' }}>
+            <span className={`pos-cart-item-total ${discountAmount > 0 ? 'is-discounted' : ''}`}>
               {formatCurrency(displayLineTotal)}
             </span>
           </div>
+          <button
+            type="button"
+            className="pos-cart-item-remove"
+            onClick={() => removeFromCart(item.product.id)}
+            title={t('remove') || (isArabic ? 'حذف الصنف' : 'Remove item')}
+            aria-label={t('remove') || (isArabic ? 'حذف الصنف' : 'Remove item')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', borderTop: '1px dashed var(--border-color)', paddingTop: '0.75rem' }}>
-        
-        {/* Discount Section */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--muted)', fontWeight: 600 }}>{t('discount') || 'Discount'}:</span>
-          <div style={{ display: 'flex', gap: '0.25rem' }}>
-            <select 
-              style={{ padding: '0.25rem', fontSize: '0.8rem', border: '1px solid var(--border-color)', background: 'var(--bg-color)', borderRadius: '4px' }}
-              value={item.discountType || 'fixed'} 
+      <div className="pos-cart-item-bottom">
+        {/* Quantity Stepper */}
+        <div className="pos-qty-stepper">
+          <button
+            type="button"
+            className="pos-qty-btn"
+            onClick={() => updateQty(item.product.id, -1)}
+            aria-label={isArabic ? 'تقليل الكمية' : 'Decrease quantity'}
+          >
+            −
+          </button>
+          <input
+            type="number"
+            className="pos-qty-input"
+            value={item.qty}
+            onChange={handleQtyChange}
+            min="1"
+            max={item.product.stock}
+            aria-label={isArabic ? 'الكمية' : 'Quantity'}
+          />
+          <button
+            type="button"
+            className="pos-qty-btn"
+            onClick={() => updateQty(item.product.id, 1)}
+            disabled={atMaxStock}
+            aria-label={isArabic ? 'زيادة الكمية' : 'Increase quantity'}
+          >
+            +
+          </button>
+        </div>
+
+        {/* Inline Line Discount */}
+        <div className="pos-inline-discount">
+          <span className="pos-inline-discount-label">{t('discount') || (isArabic ? 'خصم' : 'Disc')}:</span>
+          <div className="pos-discount-group">
+            <select
+              className="pos-discount-select"
+              value={item.discountType || 'fixed'}
               onChange={(e) => updateItemDiscount(item.product.id, e.target.value, item.discountValue)}
+              aria-label={isArabic ? 'نوع الخصم' : 'Discount type'}
             >
               <option value="fixed">{isArabic ? 'ج.م' : 'EGP'}</option>
               <option value="percentage">%</option>
             </select>
-            <input 
-              type="number" 
+            <input
+              type="number"
+              className="pos-discount-input"
               placeholder="0"
-              style={{ width: '70px', padding: '0.25rem 0.5rem', fontSize: '0.8rem', border: '1px solid var(--border-color)', borderRadius: '4px', textAlign: 'center' }}
               value={item.discountValue || ''}
               onChange={(e) => updateItemDiscount(item.product.id, item.discountType || 'fixed', e.target.value)}
               min="0"
+              aria-label={isArabic ? 'قيمة الخصم' : 'Discount value'}
             />
           </div>
         </div>
-
-        {/* Quantity Section */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'var(--surface-color)', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
-          <button style={{ padding: '0.3rem 0.6rem', color: 'var(--text-color)', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.1rem' }} onClick={() => updateQty(item.product.id, -1)}>-</button>
-          
-          <input 
-            type="number"
-            value={item.qty}
-            onChange={handleQtyChange}
-            style={{ width: '45px', textAlign: 'center', border: 'none', borderInlineStart: '1px solid var(--border-color)', borderInlineEnd: '1px solid var(--border-color)', background: 'transparent', fontSize: '0.9rem', fontWeight: 'bold' }}
-            min="1"
-            max={item.product.stock}
-          />
-          
-          <button style={{ padding: '0.3rem 0.6rem', color: 'var(--text-color)', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.1rem' }} onClick={() => updateQty(item.product.id, 1)}>+</button>
-          
-          <button 
-            style={{ padding: '0.3rem 0.6rem', color: 'var(--danger)', background: 'transparent', border: 'none', cursor: 'pointer', borderInlineStart: '1px solid var(--border-color)' }} 
-            onClick={() => removeFromCart(item.product.id)}
-            title={t('remove') || "Remove item"}
-          >
-            ✕
-          </button>
-        </div>
-
       </div>
     </div>
   );
